@@ -30,7 +30,6 @@ import tree
 import random
 from sys import argv
 from math import radians
-from os import get_terminal_size
 
 
 VERSION = "1.2.2"
@@ -123,7 +122,7 @@ OPTIONS:
 
     def get_default_window(self):
         #ensure the default values fit the current terminal size
-        width, height = get_terminal_size()
+        width, height = 120,120
 
         #check the default values fit the current terminal
         width = min(width, Options.WINDOW_WIDTH)
@@ -139,43 +138,42 @@ OPTIONS:
 
             option_name = Options.SHORT_OPTIONS[option_name]
 
-        match option_name:
-            case "--layers":
-                self.num_layers = int(value)
-            case "--start-len":
-                self.initial_len = int(value)
-            case "--angle":
-                self.angle_mean = radians(int(value))
-            case "--leaf-len":
-                self.leaf_len = int(value)
-            case "--instant":
-                self.instant = value
-            case "--wait":
-                self.wait_time = float(value)
-            case "--branch-chars":
-                self.branch_chars = parse_string(value)
-            case "--leaf-chars":
-                self.leaf_chars = parse_string(value)
-            case "--type":
-                self.type = int(value)
-                self.user_set_type = True
-            case "--width":
-                self.window_width = int(value)
-            case "--height":
-                self.window_height = int(value)
-            case "--help":
-                self.show_help()
-            case "--version":
-                self.show_version()
-            case "--seed":
-                self.set_seed(int(value))
-            case "--fixed-window":
-                self.fixed_window = True
-            case _:
-                self.show_invalid(option_name)
+        if option_name == "--layers":
+            self.num_layers = int(value)
+        elif option_name == "--start-len":
+            self.initial_len = int(value)
+        elif option_name == "--angle":
+            self.angle_mean = radians(int(value))
+        elif option_name == "--leaf-len":
+            self.leaf_len = int(value)
+        elif option_name == "--instant":
+            self.instant = value
+        elif option_name == "--wait":
+            self.wait_time = float(value)
+        elif option_name == "--branch-chars":
+            self.branch_chars = parse_string(value)
+        elif option_name == "--leaf-chars":
+            self.leaf_chars = parse_string(value)
+        elif option_name == "--type":
+            self.type = int(value)
+            self.user_set_type = True
+        elif option_name == "--width":
+            self.window_width = int(value)
+        elif option_name == "--height":
+            self.window_height = int(value)
+        elif option_name == "--help":
+            self.show_help()
+        elif option_name == "--version":
+            self.show_version()
+        elif option_name == "--seed":
+            self.set_seed(int(value))
+        elif option_name == "--fixed-window":
+            self.fixed_window = True
+        else:
+            self.show_invalid(option_name)
 
     def show_help(self):
-        print("USEAGE pybonsai [OPTION]...\n")
+        print("USAGE pybonsai [OPTION]...\n")
         print(DESC)
         print(Options.OPTION_DESCS)
 

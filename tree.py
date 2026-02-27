@@ -2,6 +2,74 @@ import math
 import utils
 import random
 
+from urandom import getrandbits
+
+_getrandbits32 = getrandbits
+
+def getrandbits(bits: int) -> int:
+    n = bits // 32
+    d = 0
+    for i in range(n):
+        d |= _getrandbits32(32) << (i * 32)
+
+    r = bits % 32
+    if r >= 1:
+        d |= _getrandbits32(r) << (n * 32)
+
+    return d
+
+
+def randrange(start, stop=None):
+    if stop is None:
+        stop = start
+        start = 0
+    upper = stop - start
+    bits = 0
+    pwr2 = 1
+    while upper > pwr2:
+        pwr2 <<= 1
+        bits += 1
+    while True:
+        r = getrandbits(bits)
+        if r < upper:
+            break
+    return r + start
+
+
+def randint(start, stop):
+    return randrange(start, stop + 1)
+
+
+def shuffle(seq):
+    l = len(seq)
+    for i in range(l):
+        j = randrange(l)
+        seq[i], seq[j] = seq[j], seq[i]
+
+from math import log as _log, exp as _exp, sqrt as _sqrt
+
+NV_MAGICCONST = 4 * _exp(-0.5) / _sqrt(2.0)
+
+def normalvariate(self, mu=0.0, sigma=1.0):
+    """Normal distribution.
+
+    mu is the mean, and sigma is the standard deviation.
+
+    """
+    # Uses Kinderman and Monahan method. Reference: Kinderman,
+    # A.J. and Monahan, J.F., "Computer generation of random
+    # variables using the ratio of uniform deviates", ACM Trans
+    # Math Software, 3, (1977), pp257-260.
+
+    while True:
+        u1 = random.random()
+        u2 = 1.0 - random.random()
+        z = NV_MAGICCONST * (u1 - 0.5) / u2
+        zz = z * z / 4.0
+        if zz <= -_log(u2):
+            break
+    return mu + z * sigma
+
 
 class Tree:
     #base tree class - not a drawable tree
@@ -93,7 +161,7 @@ class Tree:
                 self.draw_mound(root_inx1, inx2, max_width)
 
     def draw_mound(self, inx1, start_inx2, max_width):
-        top_width = round(random.normalvariate(Tree.MOUND_WIDTH_MEAN, Tree.MOUND_WIDTH_STD_DEV))
+        top_width = round(normalvariate(Tree.MOUND_WIDTH_MEAN, Tree.MOUND_WIDTH_STD_DEV))
         top_width = min(top_width, max_width - 2)
 
         if top_width <= 0:
@@ -145,7 +213,7 @@ class RecursiveTree(Tree):
     
     def get_initial_params(self):
         initial_width = self.options.initial_len // 5
-        initial_angle = random.normalvariate(0, RecursiveTree.ANGLE_STD_DEV)
+        initial_angle = normalvariate(0, RecursiveTree.ANGLE_STD_DEV)
 
         #ensure the width is in a suitable range
         initial_width = max(0, initial_width)
@@ -177,7 +245,7 @@ class ClassicTree(RecursiveTree):
 
     def draw_end_branches(self, start_x, start_y, layer, length, width, theta):
         sign = 1
-        num_branches = max(0, round(random.normalvariate(ClassicTree.MEAN_BRANCHES, ClassicTree.BRANCHES_STD_DEV)))
+        num_branches = max(0, round(normalvariate(ClassicTree.MEAN_BRANCHES, ClassicTree.BRANCHES_STD_DEV)))
 
         step = length / num_branches if num_branches != 0 else 0
 
@@ -186,7 +254,7 @@ class ClassicTree(RecursiveTree):
 
         for i in range(num_branches):
             dist_up_branch = (i + 1) * step  #branches are linearly distributed along the parent
-            new_theta = theta + sign * random.normalvariate(self.options.angle_mean, ClassicTree.ANGLE_STD_DEV)
+            new_theta = theta + sign * normalvariate(self.options.angle_mean, ClassicTree.ANGLE_STD_DEV)
 
             x, y = self.get_end_coords(start_x, start_y, dist_up_branch, theta)  #start point of new branch
 
@@ -231,7 +299,7 @@ class FibonacciTree(RecursiveTree):
 
             current_nums = [base + 1 if x < diff else base for x in range(num_parents)]
 
-            random.shuffle(current_nums)
+            shuffle(current_nums)
 
             branch_nums.append(current_nums)
 
@@ -259,7 +327,7 @@ class FibonacciTree(RecursiveTree):
         x, y = self.get_end_coords(start_x, start_y, length, theta)
 
         for i in range(num_branches):
-            angle = random.normalvariate(self.options.angle_mean, FibonacciTree.ANGLE_STD_DEV)
+            angle = normalvariate(self.options.angle_mean, FibonacciTree.ANGLE_STD_DEV)
             new_theta = theta + sign * angle
 
             new_len = length * FibonacciTree.LEN_SCALE
@@ -293,7 +361,7 @@ class OffsetFibTree(FibonacciTree):
 
         for i in range(num_branches):
             dist_up_branch = (i + 1) * step  #branches are now linearly distributed along the parent branch
-            new_theta = theta + sign * random.normalvariate(self.options.angle_mean, OffsetFibTree.ANGLE_STD_DEV)
+            new_theta = theta + sign * normalvariate(self.options.angle_mean, OffsetFibTree.ANGLE_STD_DEV)
 
             x, y = self.get_end_coords(start_x, start_y, dist_up_branch, theta)
 
@@ -331,7 +399,7 @@ class RandomOffsetFibTree(FibonacciTree):
                 #this branch will grow at a random distance along the parent (not the end), so we may need leaves at the end of the parent
                 dist_up_branch = random.uniform(length * RandomOffsetFibTree.NON_END_MIN, length * RandomOffsetFibTree.NON_END_MAX)
 
-            new_theta = theta + sign * random.normalvariate(self.options.angle_mean, OffsetFibTree.ANGLE_STD_DEV)
+            new_theta = theta + sign * normalvariate(self.options.angle_mean, OffsetFibTree.ANGLE_STD_DEV)
 
             x, y = self.get_end_coords(start_x, start_y, dist_up_branch, theta)
 
